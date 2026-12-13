@@ -36,6 +36,16 @@ Use the following keys to move or rotate the primary camera:
 - `Q` / `E` — rotate around Z
 - Arrow keys — translate the camera
 
+## Automated setup (Windows and Linux)
+
+Run the bootstrap script from the repository root:
+
+```text
+python bootstrap.py
+```
+
+It installs missing host prerequisites, bootstraps vcpkg, saves `VCPKG_ROOT` and `VULKAN_SDK`, and runs the platform's debug CMake preset. On Windows it uses `winget` to install Git, CMake, Ninja, the Vulkan SDK, and Visual Studio C++ Build Tools as needed. On Linux it supports `apt`, `dnf`, `pacman`, and `zypper` (and may prompt for `sudo`). CMake then downloads the C++ libraries declared in `vcpkg.json`. Open a new terminal after setup for the saved environment variables to be available there.
+
 ## Building on Windows
 
 ### Prerequisites
@@ -60,7 +70,7 @@ Use the following keys to move or rotate the primary camera:
 
 4. Run `Sandbox`.
 
-The `x64-release`, `x86-debug`, and `x86-release` presets are also available.
+The `x64-release`, `x86-debug`, and `x86-release` presets are also available. Run `python bootstrap.py` to configure the `x64-debug` preset, or `python bootstrap.py --arch x86` to configure the 32-bit `x86-debug` preset. The x86 option targets 32-bit binaries and still requires a 64-bit Windows host with Visual Studio C++ Build Tools installed.
 
 Builds compile `shader.vert` and `shader.frag` through `glslc` before building the engine.
 
