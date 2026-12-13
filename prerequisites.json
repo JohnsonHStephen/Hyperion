@@ -1,0 +1,28 @@
+{
+  "cmake": {
+    "minimum": "3.23",
+    "download": "3.31.12"
+  },
+  "linux": {
+    "apt": [
+      "build-essential", "make", "ca-certificates", "curl", "git", "zip", "unzip", "tar", "pkg-config", "python3",
+      "xorg-dev", "libxinerama-dev", "libxcursor-dev", "libglu1-mesa-dev", "libwayland-dev", "libxkbcommon-dev",
+      "libvulkan-dev"
+    ],
+    "dnf": [
+      "gcc-c++", "make", "ca-certificates", "curl", "git", "zip", "unzip", "tar", "pkgconf-pkg-config", "python3",
+      "libXinerama-devel", "libXcursor-devel", "libXi-devel", "libXrandr-devel", "mesa-libGLU-devel", "wayland-devel",
+      "libxkbcommon-devel", "vulkan-loader-devel"
+    ],
+    "tools": ["git", "cmake", "make", "curl", "zip", "unzip", "tar", "pkg-config"]
+  },
+  "windows": {
+    "winget": {
+      "git": "Git.Git",
+      "cmake": "Kitware.CMake",
+      "ninja": "Ninja-build.Ninja",
+      "visualStudioBuildTools": "Microsoft.VisualStudio.2022.BuildTools"
+    },
+    "tools": ["git", "cmake", "ninja", "cl"]
+  }
+}

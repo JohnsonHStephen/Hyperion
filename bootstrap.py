@@ -19,10 +19,17 @@ if sys.version_info < (3, 8):
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 
+from hyperion_setup.report import SetupError  # noqa: E402
+
+try:
+    from hyperion_setup import prerequisites  # noqa: E402,F401  (fails here, with a clear message, if prerequisites.json is broken)
+except SetupError as error:
+    sys.exit(f"FAILED: {error}")
+
 from hyperion_setup import preflight, presets, vcpkg  # noqa: E402
 from hyperion_setup.linux import LinuxPlatform  # noqa: E402
 from hyperion_setup.plan import InstallDeclined, Platform, run_with_consent  # noqa: E402
-from hyperion_setup.report import SetupError, report  # noqa: E402
+from hyperion_setup.report import report  # noqa: E402
 from hyperion_setup.shell import IS_WINDOWS, run  # noqa: E402
 from hyperion_setup.windows import WindowsPlatform  # noqa: E402
 

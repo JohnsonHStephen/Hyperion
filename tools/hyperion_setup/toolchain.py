@@ -3,23 +3,11 @@ import tempfile
 from pathlib import Path
 from typing import List, Optional, Tuple
 
+from .prerequisites import CPP20_PROBE_SOURCE, CPP_STANDARD, MINIMUM_CMAKE_VERSION
 from .report import SetupError, report
 from .shell import capture, find_executable
 
 Version = Tuple[int, ...]
-
-MINIMUM_CMAKE_VERSION: Version = (3, 23)  # CMake FILE_SET support
-
-# Mirrors what the engine and its dependencies need: designated initializers (Hyperion) and <span> (stduuid).
-CPP20_PROBE_SOURCE = """\
-#include <span>
-struct Point { int x; int y; };
-int main() {
-    Point point{.x = 1, .y = 2};
-    std::span<int> nothing;
-    return point.x + point.y - 3 + static_cast<int>(nothing.size());
-}
-"""
 
 
 def parse_version(text: str) -> Optional[Version]:

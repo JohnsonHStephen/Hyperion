@@ -2,11 +2,11 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from .prerequisites import DEFAULT_ARCHITECTURE
 from .report import SetupError
 from .shell import IS_WINDOWS, REPO_ROOT
 
 PRESETS_FILE = REPO_ROOT / "CMakePresets.json"
-DEFAULT_ARCHITECTURE = "x64"
 
 
 def default_preset(arch: str, config: str) -> str:

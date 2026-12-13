@@ -4,13 +4,12 @@ from pathlib import Path
 from typing import List
 
 from .plan import Task
+from .prerequisites import VCPKG_REPOSITORY, VCPKG_STALE_AFTER_DAYS
 from .report import SetupError, report
 from .shell import IS_WINDOWS, capture, run, shell_command
 
-VCPKG_REPOSITORY = "https://github.com/microsoft/vcpkg.git"
 BOOTSTRAP_SCRIPT = "bootstrap-vcpkg.bat" if IS_WINDOWS else "bootstrap-vcpkg.sh"
 VCPKG_EXECUTABLE = "vcpkg.exe" if IS_WINDOWS else "vcpkg"
-STALE_AFTER_DAYS = 365
 
 
 def chosen_root() -> Path:
@@ -23,7 +22,7 @@ def warn_if_stale(root: Path) -> None:
         days_old = int((time.time() - int(result.stdout.strip())) / 86400)
     except ValueError:
         return
-    if days_old > STALE_AFTER_DAYS:
+    if days_old > VCPKG_STALE_AFTER_DAYS:
         pull = shell_command(["git", "-C", str(root), "pull"])
         report.warn("vcpkg age", f"checkout is {days_old} days old; if the build misbehaves run '{pull}' and then {BOOTSTRAP_SCRIPT}")
 

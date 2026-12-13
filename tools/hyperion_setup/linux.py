@@ -7,17 +7,17 @@ from . import environment, vcpkg
 from .downloads import download_verified, extract_tar_gz
 from .linux_packages import as_administrator, detect_package_manager, read_os_release
 from .plan import Task
+from .prerequisites import (
+    CMAKE_ARCHITECTURES,
+    CMAKE_RELEASES_URL,
+    CMAKE_VERSION_TO_DOWNLOAD,
+    CPP_STANDARD,
+    LINUX_TOOLS_ON_PATH,
+    TOOLS_DIRECTORY,
+)
 from .report import SetupError, report
 from .shell import find_executable, prepend_to_path, run, shell_command
 from .toolchain import cmake_is_recent_enough, format_version, installed_cmake_version, minimum_cmake_text, verify_cpp20_compiler
-
-TOOLS_DIRECTORY = Path.home() / ".local" / "share" / "hyperion" / "tools"
-
-CMAKE_VERSION_TO_DOWNLOAD = "3.31.12"
-CMAKE_RELEASES_URL = f"https://github.com/Kitware/CMake/releases/download/v{CMAKE_VERSION_TO_DOWNLOAD}"
-CMAKE_ARCHITECTURES = {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}
-
-TOOLS_NEEDED_BY_VCPKG_AND_PRESETS = ["git", "cmake", "make", "curl", "zip", "unzip", "tar", "pkg-config"]
 
 
 def downloaded_cmake_directory() -> Path:
@@ -111,9 +111,9 @@ class LinuxPlatform:
         return list(TOOLS_DIRECTORY.glob(f"cmake-{CMAKE_VERSION_TO_DOWNLOAD}-linux-*/bin"))
 
     def prepare_for_configure(self) -> None:
-        missing = [tool for tool in TOOLS_NEEDED_BY_VCPKG_AND_PRESETS if not find_executable(tool)]
+        missing = [tool for tool in LINUX_TOOLS_ON_PATH if not find_executable(tool)]
         if missing:
             raise SetupError(f"still missing after installing packages: {', '.join(missing)}")
         cxx = (os.environ.get("CXX") or "c++").split()
-        verify_cpp20_compiler(cxx + ["-std=c++20", "-o", "probe"], cxx + ["--version"])
+        verify_cpp20_compiler(cxx + [f"-std={CPP_STANDARD}", "-o", "probe"], cxx + ["--version"])
         os.environ["VCPKG_ROOT"] = str(vcpkg.chosen_root())

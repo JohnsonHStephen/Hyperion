@@ -4,15 +4,19 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Dict, List
 
+from .prerequisites import LINUX_PACKAGES
 from .report import SetupError
 from .shell import capture, find_executable
 
 
 class PackageManager(ABC):
-    name: str
-    packages: List[str]
+    name: str  # also its key under "linux" in prerequisites.json
     refresh_command: List[str]
     install_prefix: List[str]
+
+    @property
+    def packages(self) -> List[str]:
+        return list(LINUX_PACKAGES[self.name])
 
     def install_command(self, packages: List[str]) -> List[str]:
         return self.install_prefix + packages
@@ -42,11 +46,6 @@ class Apt(PackageManager):
     name = "apt"
     refresh_command = ["apt-get", "update"]
     install_prefix = ["apt-get", "install", "-y", "--no-install-recommends"]
-    packages = [
-        "build-essential", "make", "ca-certificates", "curl", "git", "zip", "unzip", "tar", "pkg-config", "python3",
-        "xorg-dev", "libxinerama-dev", "libxcursor-dev", "libglu1-mesa-dev", "libwayland-dev", "libxkbcommon-dev",
-        "libvulkan-dev",
-    ]
 
     def is_installed(self, package: str) -> bool:
         result = capture(["dpkg-query", "-W", "-f=${db:Status-Status}", package])
@@ -69,11 +68,6 @@ class Dnf(PackageManager):
     name = "dnf"
     refresh_command = ["dnf", "makecache"]
     install_prefix = ["dnf", "install", "-y"]
-    packages = [
-        "gcc-c++", "make", "ca-certificates", "curl", "git", "zip", "unzip", "tar", "pkgconf-pkg-config", "python3",
-        "libXinerama-devel", "libXcursor-devel", "libXi-devel", "libXrandr-devel", "mesa-libGLU-devel", "wayland-devel",
-        "libxkbcommon-devel", "vulkan-loader-devel",
-    ]
 
     def is_installed(self, package: str) -> bool:
         # --whatprovides also accepts curl-minimal in place of curl.
@@ -113,7 +107,7 @@ def detect_package_manager(os_release: Dict[str, str]) -> PackageManager:
             return PACKAGE_MANAGER_BY_DISTRO_ID[distro_id]
     raise SetupError(
         f"unsupported distro '{os_release.get('PRETTY_NAME', 'unknown')}'. Supported: Debian/Ubuntu and relatives (apt), "
-        "Fedora/RHEL and relatives (dnf). Install the equivalents of the packages in tools/hyperion_setup/linux_packages.py yourself"
+        "Fedora/RHEL and relatives (dnf). Install the equivalents of the packages in tools/hyperion_setup/prerequisites.py yourself"
     )
 
 

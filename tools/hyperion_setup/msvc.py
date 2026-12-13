@@ -3,17 +3,16 @@ import tempfile
 from pathlib import Path
 from typing import Dict, Optional
 
+from .prerequisites import VISUAL_STUDIO_CPP_COMPONENT
 from .report import SetupError
 from .shell import capture
-
-CPP_TOOLS_COMPONENT = "Microsoft.VisualStudio.Component.VC.Tools.x86.x64"
 
 
 def find_visual_studio_with_cpp_tools() -> Optional[Path]:
     vswhere = Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "Microsoft Visual Studio" / "Installer" / "vswhere.exe"
     if not vswhere.is_file():
         return None
-    result = capture([str(vswhere), "-latest", "-products", "*", "-requires", CPP_TOOLS_COMPONENT, "-property", "installationPath"])
+    result = capture([str(vswhere), "-latest", "-products", "*", "-requires", VISUAL_STUDIO_CPP_COMPONENT, "-property", "installationPath"])
     path = result.stdout.strip()
     return Path(path) if result.returncode == 0 and path else None
 

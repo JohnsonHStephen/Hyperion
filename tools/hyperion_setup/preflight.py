@@ -2,16 +2,13 @@ import shutil
 from pathlib import Path
 from typing import List
 
+from .prerequisites import FIRST_RUN_DISK_GIGABYTES
 from .presets import binary_directory
 from .report import report
 from .shell import IS_WINDOWS, REPO_ROOT
 
 if IS_WINDOWS:
     import winreg
-
-# Measured on Ubuntu 22.04 with shaderc in the manifest: vcpkg checkout and build trees ~8.1 GB, vcpkg binary cache
-# ~0.6 GB, linux-debug build tree ~2.0 GB (about 10.7 GB in total). Windows is not measured.
-FIRST_RUN_DISK_GIGABYTES = 15
 
 
 def free_gigabytes(path: Path) -> float:
