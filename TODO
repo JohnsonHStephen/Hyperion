@@ -1,2 +1,6 @@
 - Cache many matricies for better camera swapping performance
 - support external assets (textures, models, shaders, etc.)
+- Properly organize public and private headers to minimize public linking requirements
+- Implement proper assertions
+- Finish linux support
+- Change python script vulkan installation to use LunarG

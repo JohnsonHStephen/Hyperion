@@ -47,11 +47,17 @@ add_subdirectory ("external")
 
 set_property(TARGET Hyperion PROPERTY CXX_STANDARD 20)
 
-target_link_libraries(Hyperion PRIVATE EnTT::EnTT)
-target_link_libraries(Hyperion PRIVATE glfw)
-target_link_libraries(Hyperion PRIVATE glm::glm)
-target_link_libraries(Hyperion PRIVATE stduuid)
-target_link_libraries(Hyperion PRIVATE Vulkan::Headers GPUOpen::VulkanMemoryAllocator volk::volk volk::volk_headers)
-target_link_libraries(Hyperion PRIVATE imgui::imgui)
+# TODO: cleanup the headers requiring link libraries as to not require public linking to them
+target_link_libraries(Hyperion PUBLIC EnTT::EnTT)
+target_link_libraries(Hyperion PUBLIC glfw)
+target_link_libraries(Hyperion PUBLIC glm::glm)
+target_link_libraries(Hyperion PUBLIC stduuid)
+target_link_libraries(Hyperion PUBLIC Vulkan::Headers GPUOpen::VulkanMemoryAllocator volk::volk volk::volk_headers)
+target_link_libraries(Hyperion PUBLIC imgui::imgui)
+
+if(PLATFORM_LINUX)
+    find_library(UUID_LIBRARY uuid REQUIRED)
+    target_link_libraries(Hyperion PUBLIC ${UUID_LIBRARY})
+endif()
 
 # TODO: Add tests and install targets if needed.

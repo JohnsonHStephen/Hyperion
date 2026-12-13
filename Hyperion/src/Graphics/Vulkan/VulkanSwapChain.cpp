@@ -1,6 +1,7 @@
 #include "Graphics/Vulkan/VulkanSwapChain.h"
 
 #include <algorithm>
+#include <limits>
 
 namespace Hyperion
 {
@@ -244,6 +245,8 @@ namespace Hyperion
 
 			return actualExtent;
 		}
+
+		return VkExtent2D();
 	}
 
 }

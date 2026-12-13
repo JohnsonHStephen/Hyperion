@@ -10,7 +10,14 @@ namespace Hyperion
 	{
 #ifdef PLATFORM_WINDOWS
 		return std::make_unique<WindowsWindow>(props);
+#elifdef PLATFORM_LINUX
+		throw std::runtime_error("Linux window support has not yet been added");
+		return nullptr;
+#elifdef PLATFORM_MACOS
+		throw std::runtime_error("MacOS window support has not yet been added");
+		return nullptr;
 #else
+		throw std::runtime_error("Unknown Platform; can't create Window");
 		return nullptr;
 #endif
 	}
@@ -18,7 +25,14 @@ namespace Hyperion
 	{
 #ifdef PLATFORM_WINDOWS
 		return WindowsWindow::requiredInstanceExtensions(extensionCount);
+#elifdef PLATFORM_LINUX
+		throw std::runtime_error("Linux window support has not yet been added");
+		return nullptr;
+#elifdef PLATFORM_MACOS
+		throw std::runtime_error("MacOS window support has not yet been added");
+		return nullptr;
 #else
+		throw std::runtime_error("Unknown Platform; can't get required instance extension");
 		return nullptr;
 #endif
 	}

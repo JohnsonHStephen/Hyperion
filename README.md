@@ -74,6 +74,10 @@ The `x64-release`, `x86-debug`, and `x86-release` presets are also available. Ru
 
 Builds compile `shader.vert` and `shader.frag` through `glslc` before building the engine.
 
+## Building on Linux
+
+Not yet supported. Linux Support is in the works.
+
 ## Dependencies
 
 - EnTT

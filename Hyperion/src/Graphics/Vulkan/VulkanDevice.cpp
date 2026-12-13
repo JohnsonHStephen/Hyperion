@@ -13,7 +13,7 @@
 #endif
 
 #define VMA_IMPLEMENTATION
-#include <vma/vk_mem_alloc.h>
+#include <vk_mem_alloc.h>
 
 namespace Hyperion
 {
@@ -156,7 +156,8 @@ namespace Hyperion
 			createInfo.pNext = VK_NULL_HANDLE;
 		}
 
-		if (vkCreateInstance(&createInfo, VK_NULL_HANDLE, &m_instance) != VK_SUCCESS)
+		VkResult rs = vkCreateInstance(&createInfo, VK_NULL_HANDLE, &m_instance);
+		if (rs != VK_SUCCESS)
 		{
 			throw std::runtime_error("failed to create instance!");
 		}
@@ -467,7 +468,7 @@ namespace Hyperion
 			requiredExtensions.emplace_back(requiredInstanceExtensions[i]);
 		}
 
-		requiredExtensions.emplace_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+		//requiredExtensions.emplace_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
 
 		if (enableValidationLayers)
 		{

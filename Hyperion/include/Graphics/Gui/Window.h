@@ -15,7 +15,7 @@ namespace Hyperion
 	struct WindowProps
 	{
 		std::string Name;
-		WindowSize WindowSize;
+		Hyperion::WindowSize WindowSize;
 		bool VSync;
 
 		WindowProps(const std::string& name = "Hyperion",

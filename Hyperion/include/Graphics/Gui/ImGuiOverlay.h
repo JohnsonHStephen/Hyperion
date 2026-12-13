@@ -9,7 +9,7 @@ namespace Hyperion
 	public:
 		struct InitInfo
 		{
-			Window* Window;
+			Hyperion::Window* Window;
 			uint32_t ApiVersion;
 			VkInstance Instance;
 			VkPhysicalDevice PhysicalDevice;
