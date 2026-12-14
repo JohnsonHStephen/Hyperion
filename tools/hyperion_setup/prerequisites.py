@@ -3,6 +3,8 @@
 To add a package, a tool or a version, edit the JSON file. The settings here are implementation details that rarely change."""
 
 import json
+import os
+import re
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
@@ -30,7 +32,8 @@ VCPKG_STALE_AFTER_DAYS = 365
 # Measured on Ubuntu 22.04: about 10.7 GB (vcpkg checkout and build trees, binary cache, linux-debug build tree). Warning only.
 FIRST_RUN_DISK_GIGABYTES = 15
 
-TOOLS_DIRECTORY = Path.home() / ".local" / "share" / "hyperion" / "tools"
+# Downloaded tools (CMake, the Vulkan SDK) live here; HYPERION_TOOLS_DIR points a build server at a folder that survives between runs.
+TOOLS_DIRECTORY = Path(os.environ.get("HYPERION_TOOLS_DIR") or Path.home() / ".local" / "share" / "hyperion" / "tools")
 CMAKE_ARCHITECTURES = {"x86_64": "x86_64", "amd64": "x86_64", "aarch64": "aarch64", "arm64": "aarch64"}
 
 BUILD_TOOLS_INSTALLER_ARGUMENTS = "--wait --quiet --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
@@ -48,6 +51,10 @@ def read_file() -> Any:
         raise SetupError(f"{PREREQUISITES_FILE.name} is not valid JSON: {error}") from error
 
 
+def parse_version(text: str) -> Tuple[int, ...]:
+    return tuple(int(part) for part in text.split("."))
+
+
 def string_list(values: Any, where: str) -> List[str]:
     if not isinstance(values, list) or not values or not all(isinstance(value, str) and value for value in values):
         raise SetupError(f"{PREREQUISITES_FILE.name}: '{where}' must be a non-empty list of strings")
@@ -59,10 +66,18 @@ def load() -> Dict[str, Any]:
     try:
         cmake, linux, windows = data["cmake"], data["linux"], data["windows"]
         winget = windows["winget"]
+        sdk = data["vulkanSdk"]
+        for field in ("minimum", "download"):
+            if not re.fullmatch(r"\d+\.\d+\.\d+\.\d+", str(sdk[field])):
+                raise SetupError(f"{PREREQUISITES_FILE.name}: 'vulkanSdk.{field}' must be a four-part version such as \"1.4.341.0\"")
+        if parse_version(sdk["download"]) < parse_version(sdk["minimum"]):
+            raise SetupError(f"{PREREQUISITES_FILE.name}: 'vulkanSdk.download' is older than 'vulkanSdk.minimum'")
         return {
-            "MINIMUM_CMAKE_VERSION": tuple(int(part) for part in cmake["minimum"].split(".")),
+            "MINIMUM_CMAKE_VERSION": parse_version(cmake["minimum"]),
             "CMAKE_VERSION_TO_DOWNLOAD": cmake["download"],
             "CMAKE_RELEASES_URL": f"https://github.com/Kitware/CMake/releases/download/v{cmake['download']}",
+            "MINIMUM_VULKAN_SDK_VERSION": parse_version(sdk["minimum"]),
+            "VULKAN_SDK_VERSION_TO_DOWNLOAD": sdk["download"],
             "LINUX_PACKAGES": {manager: string_list(linux[manager], f"linux.{manager}") for manager in ("apt", "dnf")},
             "LINUX_TOOLS_ON_PATH": string_list(linux["tools"], "linux.tools"),
             "GIT_WINGET_ID": winget["git"],
@@ -81,6 +96,8 @@ globals().update(load())
 MINIMUM_CMAKE_VERSION: Tuple[int, ...]
 CMAKE_VERSION_TO_DOWNLOAD: str
 CMAKE_RELEASES_URL: str
+MINIMUM_VULKAN_SDK_VERSION: Tuple[int, ...]
+VULKAN_SDK_VERSION_TO_DOWNLOAD: str
 LINUX_PACKAGES: Dict[str, List[str]]
 LINUX_TOOLS_ON_PATH: List[str]
 GIT_WINGET_ID: str

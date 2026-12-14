@@ -1,6 +1,7 @@
 import hashlib
 import re
 import shutil
+import tarfile
 import urllib.request
 from pathlib import Path
 
@@ -59,3 +60,24 @@ def download_verified(url: str, checksum_listing_url: str, destination: Path) ->
 def extract_tar_gz(archive: Path, destination: Path) -> None:
     destination.mkdir(parents=True, exist_ok=True)
     run(["tar", "-xzf", str(archive), "-C", str(destination)])
+
+
+def first_sha256(text: str) -> str:
+    """The first 64-digit hex string in `text`, for checksum answers that are a bare hash or 'hash  filename'."""
+    match = re.search(r"\b[0-9a-fA-F]{64}\b", text)
+    if not match:
+        raise SetupError("the checksum answer holds no SHA-256 hash")
+    return match.group(0).lower()
+
+
+def extract_tar_xz(archive: Path, destination: Path) -> None:
+    """Unpack with Python itself, so neither the tar program nor xz-utils is needed."""
+    destination.mkdir(parents=True, exist_ok=True)
+    try:
+        with tarfile.open(archive, "r:xz") as tar:
+            if hasattr(tarfile, "tar_filter"):
+                tar.extractall(destination, filter="tar")  # keeps links and permissions; the archive's checksum was verified
+            else:
+                tar.extractall(destination)
+    except (tarfile.TarError, OSError) as error:
+        raise SetupError(f"could not unpack {archive.name}: {error}") from error

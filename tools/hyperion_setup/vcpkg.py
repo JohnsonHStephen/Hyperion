@@ -27,17 +27,32 @@ def warn_if_stale(root: Path) -> None:
         report.warn("vcpkg age", f"checkout is {days_old} days old; if the build misbehaves run '{pull}' and then {BOOTSTRAP_SCRIPT}")
 
 
+# Folders vcpkg creates for its own work and that a build server may mount in advance (a RAM disk, a download cache).
+VCPKG_WORK_FOLDERS = {"buildtrees", "packages", "downloads"}
+
+
 def clone(root: Path) -> None:
-    if root.exists() and any(root.iterdir()):
+    existing = {entry.name for entry in root.iterdir()} if root.exists() else set()
+    if not existing:
+        run(["git", "clone", "--depth=1", VCPKG_REPOSITORY, str(root)])
+    elif existing <= VCPKG_WORK_FOLDERS:
+        # git clone refuses a folder that is not empty, but the pre-mounted folders are not part of vcpkg's files.
+        for command in (
+            ["git", "init"],
+            ["git", "remote", "add", "origin", VCPKG_REPOSITORY],
+            ["git", "fetch", "--depth=1", "origin", "HEAD"],
+            ["git", "checkout", "FETCH_HEAD"],
+        ):
+            run(command, cwd=root)
+    else:
         raise SetupError(f"{root} exists but is not a vcpkg checkout; fix or unset VCPKG_ROOT")
-    run(["git", "clone", "--depth=1", VCPKG_REPOSITORY, str(root)])
 
 
 def build_executable(root: Path) -> None:
     run([str(root / BOOTSTRAP_SCRIPT), "-disableMetrics"], cwd=root)
 
 
-def tasks() -> List[Task]:
+def tasks(check_age: bool = True) -> List[Task]:
     root = chosen_root()
     clone_command = shell_command(["git", "clone", "--depth=1", VCPKG_REPOSITORY, str(root)])
     bootstrap_command = shell_command([str(root / BOOTSTRAP_SCRIPT), "-disableMetrics"])
@@ -55,7 +70,8 @@ def tasks() -> List[Task]:
             execute=clone_and_build,
         )]
 
-    warn_if_stale(root)
+    if check_age:
+        warn_if_stale(root)
     if not (root / VCPKG_EXECUTABLE).is_file():
         return [Task(
             label="vcpkg",

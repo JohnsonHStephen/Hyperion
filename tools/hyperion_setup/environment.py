@@ -1,11 +1,14 @@
 import os
 import shlex
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from .plan import Task
 from .report import report
-from .shell import run, shell_command
+from .shell import IS_WINDOWS, run, shell_command
+
+if IS_WINDOWS:
+    import winreg
 
 BLOCK_START = "# >>> Hyperion bootstrap >>>"
 BLOCK_END = "# <<< Hyperion bootstrap <<<"
@@ -63,19 +66,37 @@ def shell_profile_tasks(variables: Dict[str, str], path_entries: List[Path]) -> 
     )]
 
 
+def saved_windows_variable(name: str) -> Optional[str]:
+    """The value new terminals will see: the user's own variable, else the machine-wide one."""
+    for hive, subkey in (
+        (winreg.HKEY_CURRENT_USER, "Environment"),
+        (winreg.HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+    ):
+        try:
+            with winreg.OpenKey(hive, subkey) as key:
+                return winreg.QueryValueEx(key, name)[0]
+        except FileNotFoundError:
+            continue
+    return None
+
+
 def windows_variable_tasks(variables: Dict[str, str]) -> List[Task]:
-    outdated = {name: value for name, value in variables.items() if os.environ.get(name) != value}
-    if not outdated:
+    """`variables` may still gain values (the Vulkan SDK folder) while earlier tasks run, so what is outdated is worked out again when needed."""
+
+    def outdated() -> Dict[str, str]:
+        return {name: value for name, value in variables.items() if saved_windows_variable(name) != value}
+
+    if not outdated():
         report.ok("Environment", "already saved")
         return []
 
     def save() -> None:
-        for name, value in outdated.items():
+        for name, value in outdated().items():
             run(["setx", name, value])
 
     return [Task(
         label="Environment",
-        summary=f"Environment: save {', '.join(outdated)} as user variable(s) for new terminals",
-        manual_commands=[shell_command(["setx", name, value]) for name, value in outdated.items()],
+        summary=f"Environment: save {', '.join(outdated())} as user variable(s) for new terminals",
+        manual_commands=[shell_command(["setx", name, value]) for name, value in outdated().items()],
         execute=save,
     )]

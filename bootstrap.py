@@ -6,7 +6,8 @@ Run from anywhere (Python 3.8 or newer):
     python bootstrap.py --config release
     python bootstrap.py --arch x86 --config release  # Windows only
     python bootstrap.py --preset NAME                # any configure preset in CMakePresets.json
-    python bootstrap.py --yes                        # install without asking (CI)
+    python bootstrap.py --yes                        # install without asking
+    python bootstrap.py --force                      # for build servers: never ask or pause, skip the warnings and verification
 """
 
 import argparse
@@ -43,6 +44,10 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--arch", choices=("x64", "x86"), help="Windows target architecture (default: x64)")
     parser.add_argument("--preset", help="configure preset to run instead of the one --config and --arch select")
     parser.add_argument("--yes", action="store_true", help="install whatever is missing without asking first")
+    parser.add_argument(
+        "-f", "--force", action="store_true",
+        help="for build servers: implies --yes and --no-pause, and skips the warnings and the verification steps; the exit code is the result",
+    )
     parser.add_argument("--no-pause", action="store_true", help="exit without waiting for Enter")
     arguments = parser.parse_args()
     if arguments.preset and (arguments.config or arguments.arch):
@@ -87,10 +92,13 @@ def main() -> int:
     exit_code = EXIT_OK
     try:
         presets.require_defined(preset)
-        platform: Platform = WindowsPlatform(presets.architecture_of(preset)) if IS_WINDOWS else LinuxPlatform()
-        preflight.check(preset, vcpkg.chosen_root())
-        install_what_is_missing(platform, arguments.yes)
-        platform.prepare_for_configure()
+        platform: Platform = (
+            WindowsPlatform(presets.architecture_of(preset), arguments.force) if IS_WINDOWS else LinuxPlatform(arguments.force)
+        )
+        if not arguments.force:
+            preflight.check(preset, vcpkg.chosen_root())
+        install_what_is_missing(platform, arguments.yes or arguments.force)
+        platform.prepare_for_configure(verify=not arguments.force)
         configure(preset)
     except InstallDeclined as declined:
         headline, exit_code = str(declined), EXIT_DECLINED
@@ -103,7 +111,7 @@ def main() -> int:
         headline, exit_code = f"FAILED: unexpected error: {error}", EXIT_FAILED
 
     report.print_summary(headline, next_step_message(preset))
-    if not arguments.no_pause and sys.stdin.isatty():
+    if not (arguments.no_pause or arguments.force) and sys.stdin.isatty():
         input("\nPress Enter to exit...")
     return exit_code
 

@@ -22,8 +22,8 @@ class Platform(Protocol):
         """Inspect the machine without changing it: record what is already fine in the report, return a task for each thing that is not."""
         ...
 
-    def prepare_for_configure(self) -> None:
-        """Last check, once every task has run: confirm the tools are usable and set up this process's environment for CMake."""
+    def prepare_for_configure(self, verify: bool = True) -> None:
+        """Once every task has run: set up this process's environment for CMake and, unless `verify` is off (--force), confirm the tools are usable."""
         ...
 
 

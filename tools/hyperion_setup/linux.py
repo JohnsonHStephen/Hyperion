@@ -3,7 +3,7 @@ import platform
 from pathlib import Path
 from typing import List
 
-from . import environment, vcpkg
+from . import environment, vcpkg, vulkan_sdk
 from .downloads import download_verified, extract_tar_gz
 from .linux_packages import as_administrator, detect_package_manager, read_os_release
 from .plan import Task
@@ -41,7 +41,8 @@ def download_cmake() -> None:
 
 
 class LinuxPlatform:
-    def __init__(self) -> None:
+    def __init__(self, force: bool = False) -> None:
+        self.force = force
         os_release = read_os_release()
         self.manager = detect_package_manager(os_release)
         self.distro = os_release.get("PRETTY_NAME", "unknown distro")
@@ -49,11 +50,13 @@ class LinuxPlatform:
     def plan(self) -> List[Task]:
         report.ok("Distro", f"{self.distro} ({self.manager.name})")
         cmake_tasks = self.cmake_tasks()
+        variables = {"VCPKG_ROOT": str(vcpkg.chosen_root())}  # saved for new terminals; the Vulkan SDK adds VULKAN_SDK
         return (
             self.package_tasks()
             + cmake_tasks
-            + vcpkg.tasks()
-            + environment.shell_profile_tasks({"VCPKG_ROOT": str(vcpkg.chosen_root())}, self.path_entries_to_save(cmake_tasks))
+            + vulkan_sdk.tasks(variables)
+            + vcpkg.tasks(check_age=not self.force)
+            + environment.shell_profile_tasks(variables, self.path_entries_to_save(cmake_tasks))
         )
 
     def package_tasks(self) -> List[Task]:
@@ -71,7 +74,7 @@ class LinuxPlatform:
         return [Task(
             label="System packages",
             summary=f"System packages: install {len(missing)} missing with {self.manager.name}",
-            details=[f"missing: {', '.join(missing)}"] + self.manager.preview(missing),
+            details=[f"missing: {', '.join(missing)}"] + ([] if self.force else self.manager.preview(missing)),
             manual_commands=[shell_command(refresh), shell_command(install)],
             execute=refresh_and_install,
             needs_administrator=True,
@@ -110,10 +113,13 @@ class LinuxPlatform:
             return [downloaded_cmake_directory() / "bin"]
         return list(TOOLS_DIRECTORY.glob(f"cmake-{CMAKE_VERSION_TO_DOWNLOAD}-linux-*/bin"))
 
-    def prepare_for_configure(self) -> None:
+    def prepare_for_configure(self, verify: bool = True) -> None:
+        os.environ["VCPKG_ROOT"] = str(vcpkg.chosen_root())
+        if not verify:
+            return
         missing = [tool for tool in LINUX_TOOLS_ON_PATH if not find_executable(tool)]
         if missing:
             raise SetupError(f"still missing after installing packages: {', '.join(missing)}")
         cxx = (os.environ.get("CXX") or "c++").split()
         verify_cpp20_compiler(cxx + [f"-std={CPP_STANDARD}", "-o", "probe"], cxx + ["--version"])
-        os.environ["VCPKG_ROOT"] = str(vcpkg.chosen_root())
+        vulkan_sdk.verify()

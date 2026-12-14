@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from typing import List
 
-from . import environment, vcpkg
+from . import environment, vcpkg, vulkan_sdk
 from .msvc import find_visual_studio_with_cpp_tools, load_msvc_environment
 from .plan import Task
 from .prerequisites import (
@@ -25,8 +25,9 @@ def kitware_cmake_directory() -> Path:
 
 
 class WindowsPlatform:
-    def __init__(self, arch: str) -> None:
+    def __init__(self, arch: str, force: bool = False) -> None:
         self.arch = arch
+        self.force = force
 
     def plan(self) -> List[Task]:
         refresh_path_from_registry()
@@ -38,8 +39,10 @@ class WindowsPlatform:
             tasks += self.cmake_tasks() + self.ninja_tasks()
         else:
             tasks += self.visual_studio_tasks()
-        tasks += vcpkg.tasks()
-        tasks += environment.windows_variable_tasks({"VCPKG_ROOT": str(vcpkg.chosen_root())})
+        variables = {"VCPKG_ROOT": str(vcpkg.chosen_root())}  # saved for new terminals; the Vulkan SDK adds VULKAN_SDK
+        tasks += vulkan_sdk.tasks(variables)
+        tasks += vcpkg.tasks(check_age=not self.force)
+        tasks += environment.windows_variable_tasks(variables)
         return tasks
 
     def git_tasks(self) -> List[Task]:
@@ -73,9 +76,12 @@ class WindowsPlatform:
             return []
         return [winget_task("ninja", "Ninja: install Ninja-build.Ninja with winget", NINJA_WINGET_ID)]
 
-    def prepare_for_configure(self) -> None:
+    def prepare_for_configure(self, verify: bool = True) -> None:
+        os.environ["VCPKG_ROOT"] = str(vcpkg.chosen_root())
+        if not verify:
+            return
         for tool in WINDOWS_TOOLS_ON_PATH:
             if not find_executable(tool):
                 raise SetupError(f"'{tool}' is still not on PATH after installing; open a new terminal and rerun")
         verify_cpp20_compiler(["cl", "/nologo", f"/std:{CPP_STANDARD}", "/EHsc"], ["cl"])
-        os.environ["VCPKG_ROOT"] = str(vcpkg.chosen_root())
+        vulkan_sdk.verify()
